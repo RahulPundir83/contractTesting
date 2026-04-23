@@ -1,0 +1,19 @@
+  {
+  "name": "pact-learning",
+  "private": true,
+  "description": "Hands-on Pact contract testing (consumer + provider) in JavaScript",
+  "scripts": {
+    "broker:up": "env PATH=\"/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:${PATH}\" docker compose up -d --wait",
+    "broker:down": "env PATH=\"/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:${PATH}\" docker compose down",
+    "pact:consumer": "mocha 'consumer/**/*.pact.test.js' --timeout 20000",
+    "pact:publish": "node scripts/broker-publish.js",
+    "pact:provider": "node provider/verify.js"
+  },
+  "devDependencies": {
+    "@pact-foundation/pact": "^13.1.1",
+    "@pact-foundation/pact-cli": "^18.0.0",
+    "axios": "^1.7.9",
+    "express": "^4.21.2",
+    "mocha": "^11.0.1"
+  }
+}

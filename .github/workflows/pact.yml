@@ -1,0 +1,53 @@
+# Contract tests: consumer → publish pacts → provider verifies against the broker.
+# Uses the Docker Compose broker in Pact/docker-compose.yml (not PactFlow).
+# For hosted PactFlow, set PACT_BROKER_BASE_URL + PACT_BROKER_TOKEN as repo secrets and
+# replace the "Start Pact Broker" step with nothing (or use their URL only).
+
+name: Pact contracts
+
+on:
+  push:
+    paths:
+      - "Pact/**"
+      - ".github/workflows/pact.yml"
+  pull_request:
+    paths:
+      - "Pact/**"
+      - ".github/workflows/pact.yml"
+
+jobs:
+  pact:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Pact
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: Pact/package-lock.json
+
+      - name: Start Pact Broker
+        run: docker compose up -d --wait
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Consumer tests (generate pacts)
+        run: npm run pact:consumer
+
+      - name: Publish pacts to broker
+        env:
+          PACT_BROKER_BASE_URL: http://127.0.0.1:9292
+        run: npm run pact:publish
+
+      - name: Verify provider (latest pacts from broker)
+        env:
+          PACT_BROKER_BASE_URL: http://127.0.0.1:9292
+          PROVIDER_VERSION: ${{ github.sha }}
+          PACT_PUBLISH_VERIFICATION_RESULTS: "true"
+        run: npm run pact:provider
